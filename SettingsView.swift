@@ -59,16 +59,16 @@ struct SettingsView: View {
                         Text("GitHub Personal Access Token")
                             .font(.headline)
 
-                        Text("Create a classic PAT with **repo** + **workflow** scopes, or a fine-grained PAT with **Actions (read & write)** + **Metadata (read)**. Write access is needed to re-run workflows.")
+                        Text("Create a fine-grained PAT with **Actions (read & write)** + **Metadata (read)**. Write access is needed to re-run workflows.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
 
                         HStack {
                             if showToken {
-                                TextField("ghp_...", text: $tokenInput)
+                                TextField("github_pat_...", text: $tokenInput)
                                     .textFieldStyle(.roundedBorder)
                             } else {
-                                SecureField("ghp_...", text: $tokenInput)
+                                SecureField("github_pat_...", text: $tokenInput)
                                     .textFieldStyle(.roundedBorder)
                             }
 

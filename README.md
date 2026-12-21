@@ -15,9 +15,9 @@ GitHub Actions workflow runs in your macOS menu bar. Personal build, inspired by
 ## Requirements
 
 - macOS 26.0+
-- Xcode 16+
+- Xcode 26+
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen)
-- GitHub Personal Access Token — classic PAT with `repo` + `workflow` scopes (recommended, covers personal + org repos and re-running workflows), or a fine-grained PAT with `Actions: Read and write` + `Metadata: Read`
+- GitHub Personal Access Token: fine-grained PAT with `Actions: Read and write` (needed to re-run workflows) + `Metadata: Read`; one token covers one owner
 
 ## Build & Run
 
