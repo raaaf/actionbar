@@ -48,6 +48,7 @@ Each row's `Test` column names the XCTest method(s) covering it; every such test
 | notif-open-url | Notification click target | As a user, clicking a notification opens the run | The stored URL is parsed from userInfo; missing or non-string url yields nil (host trust is the url-github-gate) | passing | NotificationContentTests.testNotificationURLResolution | Delegate wiring + actual open is manual |
 | notif-foreground | Foreground presentation | As a user, I still see notifications while the app is active | Foreground presentation options are banner+sound | passing | NotificationContentTests.testForegroundPresentationOptions | |
 | keychain-roundtrip | PAT persistence | As a user, my token is stored securely between launches | KeychainHelper save/load round-trips, a second save overwrites, delete removes the item | passing | KeychainHelperTests.testSaveLoadOverwriteDelete | Tested against an isolated account, never the real PAT item |
+| keychain-test-isolation | Test Keychain isolation | As the developer, running tests never touches my stored PAT | Under XCTest every KeychainHelper call uses a separate service; the production service name is unchanged | passing | KeychainHelperTests.testServiceIsSeparatedUnderXCTest | |
 | app-menubar-badge | Menu bar badge | As a user, the menu bar shows how many runs failed | Badge text is the failure count or empty; accessibility label names the count | passing | AppViewModelTests.testMenuBarBadgeAndAccessibilityLabel | |
 | vm-menu-content | Popup content state | As a user, the popup shows the right section | `menuContent` precedence: unauthenticated, then loading-while-empty, then empty, then runs | passing | AppViewModelTests.testMenuContentPrecedence | |
 | ui-issue-badge-label | Issue badge copy | As a user, the issue badge reads naturally | `RepoHeaderView.issueBadgeLabel` pluralizes issue/issues | passing | ViewCopyTests.testIssueBadgeLabelPluralizes | |
@@ -81,7 +82,7 @@ captured as a reproducible checklist in `MANUAL_QA.md` and do not block audit co
   the launch side effect is verified manually.
 
 Also intentionally not auto-tested: AppViewModel.authenticate / loadToken / rerunWorkflow end-to-end,
-because they write the real shared `github-pat` Keychain item (authenticate/loadToken) or depend on
+because they build their own network-backed GitHubService (authenticate/loadToken) or depend on
 a 2s settle delay (rerunWorkflow). Their constituents are covered (validateToken via service-*,
 refresh via vm-refresh-*, keychain-roundtrip, service-rerun); only the destructive/timing glue is in
 the manual checklist.

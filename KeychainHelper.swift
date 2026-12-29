@@ -2,8 +2,17 @@ import Foundation
 import Security
 
 enum KeychainHelper {
-    private static let service = "de.rafaelalex.ActionBar"
+    // Tests are hosted in ActionBar.app and share its keychain access group. Under XCTest every call
+    // therefore uses a separate service, so no account name can reach the user's real stored PAT.
+    static let service = serviceName(
+        underTest: NSClassFromString("XCTestCase") != nil
+            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    )
     private static let account = "github-pat"
+
+    static func serviceName(underTest: Bool) -> String {
+        underTest ? "de.rafaelalex.ActionBar.tests" : "de.rafaelalex.ActionBar"
+    }
 
     // `account` is parameterized (defaulting to the production account) so tests can round-trip
     // against an isolated keychain item without touching the user's real stored PAT.
