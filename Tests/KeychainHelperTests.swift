@@ -10,6 +10,13 @@ final class KeychainHelperTests: XCTestCase {
         super.tearDown()
     }
 
+    // row: keychain-test-isolation
+    func testServiceIsSeparatedUnderXCTest() {
+        XCTAssertEqual(KeychainHelper.service, "de.rafaelalex.ActionBar.tests")
+        // Changing the production name would orphan the stored PAT and sign the user out.
+        XCTAssertEqual(KeychainHelper.serviceName(underTest: false), "de.rafaelalex.ActionBar")
+    }
+
     // row: keychain-roundtrip
     func testSaveLoadOverwriteDelete() throws {
         KeychainHelper.delete(account: account) // clean slate

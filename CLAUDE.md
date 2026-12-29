@@ -23,6 +23,7 @@ Or open `ActionBar.xcodeproj` in Xcode and build with Cmd+R. The project uses [X
 ## Tests and contracts
 
 - Tests: `xcodebuild -scheme ActionBar -destination 'platform=macOS' test` (target `ActionBarTests`). `FEATURE_AUDIT.md` is the canonical feature/test map; `MANUAL_QA.md` lists the few manual checks.
+- Tests are hosted in ActionBar.app and share its keychain access group. `KeychainHelper` switches to a `.tests` service under XCTest; all Keychain access must go through it.
 - `URL.openIfGitHub()` (`URL+GitHub.swift`) is the single gate for all GitHub link opening: `https` on `github.com` or a subdomain only.
 
 ## Key Patterns
