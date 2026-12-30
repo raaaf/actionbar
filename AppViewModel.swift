@@ -11,6 +11,7 @@ final class AppViewModel: ObservableObject {
     @Published var username: String?
     @Published var lastRefresh: Date?
     @Published var isAuthenticated = false
+    @Published var isConnecting = false
     @Published var runsByRepo: [(repoName: String, runs: [WorkflowRun])] = []
     @Published var loadingFrame: Int = 0
     @Published var failedRepos: [String] = []
@@ -30,6 +31,10 @@ final class AppViewModel: ObservableObject {
     private(set) var service: GitHubService?
     private var pollTimer: Timer?
     private var loadingTimer: Timer?
+    private var refreshingService: GitHubService? // the service whose refresh is in flight
+    private var refreshQueued = false
+    /// Repos that could not be fetched -> the last refresh that still saw them (their notification cutoff).
+    private var failingSince: [String: Date] = [:]
     var completedRunIDs: Set<Int> = [] // Track runs we've already notified about
 
     // Injectable so tests can observe notification decisions without touching UNUserNotificationCenter.
@@ -73,11 +78,11 @@ final class AppViewModel: ObservableObject {
     /// Which top-level section MenuBarView renders. Precedence: auth gate, then loading-while-empty,
     /// then empty, then the runs list.
     enum MenuContent: Equatable {
-        case unauthenticated, loading, empty, runs
+        case unauthenticated, connecting, loading, empty, runs
     }
 
     var menuContent: MenuContent {
-        if !isAuthenticated { return .unauthenticated }
+        if !isAuthenticated { return isConnecting ? .connecting : .unauthenticated }
         if runs.isEmpty && isLoading { return .loading }
         if runs.isEmpty { return .empty }
         return .runs
@@ -122,6 +127,8 @@ final class AppViewModel: ObservableObject {
         service = nil
         username = nil
         isAuthenticated = false
+        isConnecting = false
+        failingSince = [:]
         runs = []
         openIssuesByRepo = [:]
         updateRunsByRepo()
@@ -131,11 +138,28 @@ final class AppViewModel: ObservableObject {
 
     // MARK: - Refresh
 
-    func refresh() async {
+    /// `queueIfBusy`: the caller needs data newer than a refresh already in flight can deliver.
+    func refresh(queueIfBusy: Bool = false) async {
+        // One refresh per service at a time, so an older snapshot never overwrites a newer one.
         guard let service = service else { return }
+        guard refreshingService !== service else {
+            if queueIfBusy { refreshQueued = true }
+            return
+        }
+        refreshingService = service
 
         isLoading = true
         startLoadingAnimation()
+
+        repeat {
+            refreshQueued = false
+            await load(from: service)
+        } while refreshQueued && self.service === service
+
+        finishRefresh(of: service)
+    }
+
+    private func load(from service: GitHubService) async {
         error = nil
 
         do {
@@ -143,21 +167,32 @@ final class AppViewModel: ObservableObject {
                 maxRepos: maxRepos,
                 runsPerRepo: runsPerRepo
             )
+            // Signed out or re-authenticated meanwhile: the result belongs to the old account.
+            guard self.service === service else { return }
 
             // Detect newly completed runs for notifications
             if notificationsEnabled {
                 checkForCompletedRuns(newRuns: result.runs)
             }
 
+            // Before `lastRefresh` moves on: it is still the last time a newly failing repo was seen.
+            failingSince = Dictionary(
+                result.failedRepos.map { ($0, failingSince[$0] ?? lastRefresh ?? .now) },
+                uniquingKeysWith: { first, _ in first })
             runs = result.runs
             failedRepos = result.failedRepos
             openIssuesByRepo = result.openIssuesByRepo
             updateRunsByRepo()
             lastRefresh = .now
         } catch {
-            self.error = error.localizedDescription
+            if self.service === service { self.error = error.localizedDescription }
         }
+    }
 
+    private func finishRefresh(of service: GitHubService) {
+        // A newer account's refresh may have taken over; it then owns the loading state.
+        guard refreshingService === service else { return }
+        refreshingService = nil
         isLoading = false
         stopLoadingAnimation()
     }
@@ -176,7 +211,7 @@ final class AppViewModel: ObservableObject {
             try await service.rerunWorkflow(owner: owner, repo: repo, runId: run.id)
             // Brief delay so GitHub can register the new run
             try? await Task.sleep(for: .seconds(2))
-            await refresh()
+            await refresh(queueIfBusy: true)
         } catch {
             self.error = "Re-run failed: \(error.localizedDescription)"
         }
@@ -213,17 +248,23 @@ final class AppViewModel: ObservableObject {
         // Look up the runs we currently hold so the membership checks below are O(1) instead of O(n) per run.
         let previousByID = Dictionary(runs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
-        for run in newRuns where run.status == .completed {
-            if !completedRunIDs.contains(run.id) {
-                // On first load, don't spam notifications — just record existing completed runs
-                if !runs.isEmpty {
-                    // Notify unless our previous snapshot already showed this run as completed.
-                    // A run we hadn't seen before (previous == nil) also satisfies this and should notify.
-                    if previousByID[run.id]?.status != .completed {
-                        onNotifyRunCompleted(run)
-                    }
-                }
-                completedRunIDs.insert(run.id)
+        for run in newRuns {
+            let previous = previousByID[run.id]
+            let isNewAttempt = previous != nil && previous?.runAttempt != run.runAttempt
+
+            // A re-run keeps the run id, so forget it once it runs again or has a new attempt.
+            if run.status != .completed || isNewAttempt { completedRunIDs.remove(run.id) }
+
+            // On first load, don't spam notifications — just record existing completed runs.
+            guard run.status == .completed, completedRunIDs.insert(run.id).inserted, !runs.isEmpty else { continue }
+
+            if let previous {
+                if previous.status != .completed || isNewAttempt { onNotifyRunCompleted(run) }
+            } else {
+                // Unseen runs older than the last look at their repo only entered the fetch window (more
+                // repos or runs per repo, or a repo that recovered). The margin covers fetch time and clock skew.
+                let since = failingSince[run.repoFullName] ?? lastRefresh
+                if since.map({ run.updatedAt >= $0.addingTimeInterval(-60) }) ?? true { onNotifyRunCompleted(run) }
             }
         }
 
@@ -261,14 +302,41 @@ final class AppViewModel: ObservableObject {
         let service = GitHubService(token: token)
         self.service = service
 
-        Task {
+        Task { await connect(service) }
+    }
+
+    /// Wait before the next launch validation: `base` doubling up to 15 min, at least until a known
+    /// rate-limit reset; nil when retrying cannot help.
+    static func retryDelay(after error: Error, attempt: Int, base: Duration, now: Date = .now) -> Duration? {
+        let backoff = min(base * (1 << min(attempt, 6)), .seconds(900))
+        switch error as? GitHubError {
+        case .unauthorized, .forbidden: return nil
+        case .rateLimited(let until?): return max(backoff, .seconds(until.timeIntervalSince(now)))
+        default: return backoff
+        }
+    }
+
+    func connect(_ service: GitHubService, retryDelay: Duration = .seconds(15)) async {
+        // Retry transient failures (e.g. launch before the network is up) until sign-out or re-auth.
+        isConnecting = true
+        var attempt = 0
+        while self.service === service {
             do {
                 let login = try await service.validateToken()
+                guard self.service === service else { return }
                 activateService(service, username: login)
                 await refresh()
+                return
             } catch {
+                guard self.service === service else { return }
                 self.isAuthenticated = false
                 self.error = error.localizedDescription
+                guard let delay = Self.retryDelay(after: error, attempt: attempt, base: retryDelay) else {
+                    isConnecting = false
+                    return
+                }
+                attempt += 1
+                try? await Task.sleep(for: delay)
             }
         }
     }
@@ -277,6 +345,7 @@ final class AppViewModel: ObservableObject {
         self.service = service
         self.username = username
         self.isAuthenticated = true
+        self.isConnecting = false
         self.error = nil
         startPolling()
     }
