@@ -25,6 +25,7 @@ struct WorkflowRun: Codable, Identifiable, Equatable {
     let createdAt: Date
     let updatedAt: Date
     let runNumber: Int
+    let runAttempt: Int?
     let event: String?
     let displayTitle: String?
     let repository: RunRepository?
@@ -36,6 +37,7 @@ struct WorkflowRun: Codable, Identifiable, Equatable {
         case createdAt = "created_at"
         case updatedAt = "updated_at"
         case runNumber = "run_number"
+        case runAttempt = "run_attempt"
         case displayTitle = "display_title"
         case repository
     }

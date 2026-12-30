@@ -12,6 +12,8 @@ struct MenuBarView: View {
             switch viewModel.menuContent {
             case .unauthenticated:
                 notAuthenticatedView
+            case .connecting:
+                connectingView
             case .loading:
                 loadingView
             case .empty:
@@ -47,11 +49,33 @@ struct MenuBarView: View {
             }
             .buttonStyle(.borderedProminent)
 
-            if let error = viewModel.error {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .multilineTextAlignment(.center)
+            centeredError
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(20)
+    }
+
+    @ViewBuilder
+    private var centeredError: some View {
+        if let error = viewModel.error {
+            Text(error)
+                .font(.caption)
+                .foregroundStyle(.red)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    // MARK: - Connecting
+
+    /// A token is stored but GitHub could not be reached yet; `connect` keeps retrying.
+    private var connectingView: some View {
+        VStack(spacing: 12) {
+            ProgressView()
+            Text("Connecting to GitHub...")
+                .font(.headline)
+            centeredError
+            Button("Open Settings") {
+                SettingsWindowController.show(viewModel: viewModel)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

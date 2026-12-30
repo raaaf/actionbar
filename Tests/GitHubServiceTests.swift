@@ -15,7 +15,8 @@ final class GitHubServiceTests: XCTestCase {
     func testHTTPStatusMapsToErrors() async throws {
         let cases: [(Int, GitHubError)] = [
             (401, .unauthorized),
-            (403, .rateLimited),
+            (403, .forbidden),
+            (429, .rateLimited()),
             (404, .notFound),
             (500, .httpError(500)),
         ]
@@ -29,6 +30,32 @@ final class GitHubServiceTests: XCTestCase {
                 XCTFail("expected error for status \(status)")
             } catch let error as GitHubError {
                 XCTAssertEqual(error, expected, "status \(status)")
+            }
+        }
+    }
+
+    // row: service-error-mapping
+    func test403WithExhaustedQuotaIsRateLimit() async throws {
+        let cases: [([String: String], String)] = [
+            (["x-ratelimit-remaining": "0", "x-ratelimit-reset": "2000000000"], "{}"),
+            (["retry-after": "60"], "{}"),
+            ([:], #"{"message":"You have exceeded a secondary rate limit."}"#),
+        ]
+        for (headers, body) in cases {
+            MockURLProtocol.handler = { req in
+                (MockURLProtocol.response(req.url!, status: 403, headers: headers), Data(body.utf8))
+            }
+            do {
+                _ = try await makeService().fetchRecentRepos()
+                XCTFail("expected a rate limit error for \(headers) \(body)")
+            } catch let error as GitHubError {
+                guard case .rateLimited(let until) = error else { XCTFail("got \(error)"); continue }
+                if headers["x-ratelimit-reset"] != nil {
+                    XCTAssertEqual(until, Date(timeIntervalSince1970: 2_000_000_000))
+                }
+                if headers["retry-after"] != nil {
+                    XCTAssertEqual(try XCTUnwrap(until).timeIntervalSinceNow, 60, accuracy: 5)
+                }
             }
         }
     }

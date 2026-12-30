@@ -187,13 +187,33 @@ actor GitHubService {
             return data
         case 401:
             throw GitHubError.unauthorized
+        case 403 where Self.isRateLimit(http, body: data), 429:
+            throw GitHubError.rateLimited(until: Self.rateLimitReset(http))
         case 403:
-            throw GitHubError.rateLimited
+            throw GitHubError.forbidden
         case 404:
             throw GitHubError.notFound
         default:
             throw GitHubError.httpError(http.statusCode)
         }
+    }
+
+    // `retry-after` is in seconds; `x-ratelimit-reset` is an epoch and only counts when the quota is used up.
+    private static func rateLimitReset(_ response: HTTPURLResponse) -> Date? {
+        if let seconds = response.value(forHTTPHeaderField: "retry-after").flatMap(TimeInterval.init) {
+            return Date(timeIntervalSinceNow: seconds)
+        }
+        guard response.value(forHTTPHeaderField: "x-ratelimit-remaining") == "0" else { return nil }
+        return response.value(forHTTPHeaderField: "x-ratelimit-reset")
+            .flatMap(TimeInterval.init)
+            .map(Date.init(timeIntervalSince1970:))
+    }
+
+    // GitHub answers 403 both for missing permissions and for primary or secondary rate limits.
+    private static func isRateLimit(_ response: HTTPURLResponse, body: Data) -> Bool {
+        response.value(forHTTPHeaderField: "x-ratelimit-remaining") == "0"
+            || response.value(forHTTPHeaderField: "retry-after") != nil
+            || String(decoding: body, as: UTF8.self).localizedCaseInsensitiveContains("rate limit")
     }
 }
 
@@ -201,7 +221,9 @@ enum GitHubError: LocalizedError, Equatable {
     case invalidURL
     case invalidResponse
     case unauthorized
-    case rateLimited
+    /// `until` is when GitHub says the limit resets, if the response told us.
+    case rateLimited(until: Date? = nil)
+    case forbidden
     case notFound
     case httpError(Int)
 
@@ -211,6 +233,7 @@ enum GitHubError: LocalizedError, Equatable {
         case .invalidResponse: return "Invalid response"
         case .unauthorized: return "Invalid or expired token"
         case .rateLimited: return "GitHub API rate limit exceeded"
+        case .forbidden: return "Permission denied: check the token's permissions"
         case .notFound: return "Resource not found"
         case .httpError(let code): return "HTTP error: \(code)"
         }

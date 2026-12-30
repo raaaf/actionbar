@@ -24,7 +24,8 @@ enum Fixtures {
         headBranch: String? = "main",
         event: String? = "push",
         runNumber: Int = 1,
-        htmlUrl: String = "https://github.com/raaaf/app/actions/runs/1"
+        htmlUrl: String = "https://github.com/raaaf/app/actions/runs/1",
+        runAttempt: Int = 1
     ) -> WorkflowRun {
         var dict: [String: Any] = [
             "id": id,
@@ -32,6 +33,7 @@ enum Fixtures {
             "created_at": createdAt,
             "updated_at": updatedAt,
             "run_number": runNumber,
+            "run_attempt": runAttempt,
         ]
         if let status { dict["status"] = status }
         if let conclusion { dict["conclusion"] = conclusion }

@@ -82,6 +82,44 @@ final class AppViewModelTests: XCTestCase {
         XCTAssertEqual(notified, [2], "no duplicate notification")
     }
 
+    // row: vm-notify-transition
+    func testRerunOfFailedRunNotifiesAgain() {
+        let vm = makeVM()
+        var notified: [Int] = []
+        vm.onNotifyRunCompleted = { notified.append($0.id) }
+        vm.runs = [Fixtures.run(id: 7, conclusion: "failure")]
+        vm.completedRunIDs = [7]
+
+        // Seen running again, then completed.
+        let rerunning = Fixtures.run(id: 7, status: "in_progress", conclusion: nil, runAttempt: 2)
+        vm.checkForCompletedRuns(newRuns: [rerunning])
+        vm.runs = [rerunning]
+        let second = Fixtures.run(id: 7, runAttempt: 2)
+        vm.checkForCompletedRuns(newRuns: [second])
+        XCTAssertEqual(notified, [7])
+
+        // A whole attempt that ran between two polls.
+        vm.runs = [second]
+        vm.checkForCompletedRuns(newRuns: [Fixtures.run(id: 7, runAttempt: 3)])
+        XCTAssertEqual(notified, [7, 7])
+    }
+
+    // row: vm-notify-transition
+    func testOlderRunsEnteringTheFetchWindowDoNotNotify() throws {
+        let vm = makeVM()
+        var notified: [Int] = []
+        vm.onNotifyRunCompleted = { notified.append($0.id) }
+        vm.runs = [Fixtures.run(id: 10)]
+        vm.lastRefresh = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-06-11T12:00:00Z"))
+
+        vm.checkForCompletedRuns(newRuns: [
+            Fixtures.run(id: 9, updatedAt: "2026-06-10T10:00:00Z"),
+            Fixtures.run(id: 11, updatedAt: "2026-06-11T12:00:10Z"),
+        ])
+
+        XCTAssertEqual(notified, [11])
+    }
+
     // row: vm-notify-bounded
     func testCompletedRunIDsTrimWhenLarge() {
         let vm = makeVM()
