@@ -35,14 +35,12 @@ final class AppViewModel: ObservableObject {
     // Injectable so tests can observe notification decisions without touching UNUserNotificationCenter.
     var onNotifyRunCompleted: (WorkflowRun) -> Void = { NotificationManager.shared.notifyRunCompleted($0) }
 
-    // Three distinct circular frames — no duplicates, even visual rhythm
     static let loadingFrames = [
         "circle.dashed",
         "circle.dotted.and.circle",
         "circle.dotted.circle",
     ]
 
-    // Advances the loading animation index, wrapping back to the first frame.
     static func nextLoadingFrame(_ current: Int) -> Int {
         (current + 1) % loadingFrames.count
     }
@@ -68,7 +66,6 @@ final class AppViewModel: ObservableObject {
         failureCount > 0 ? "\(failureCount)" : ""
     }
 
-    /// Accessibility label for the menu-bar item.
     var menuBarAccessibilityLabel: String {
         failureCount > 0 ? "ActionBar, \(failureCount) failed workflow runs" : "ActionBar"
     }
@@ -217,7 +214,6 @@ final class AppViewModel: ObservableObject {
         let previousByID = Dictionary(runs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         for run in newRuns where run.status == .completed {
-            // Only notify if we haven't seen this run as completed before
             if !completedRunIDs.contains(run.id) {
                 // On first load, don't spam notifications — just record existing completed runs
                 if !runs.isEmpty {

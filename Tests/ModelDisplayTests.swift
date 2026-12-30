@@ -19,15 +19,6 @@ final class ModelDisplayTests: XCTestCase {
         )
     }
 
-    // row: models-equatable
-    func testHashUsesIdOnly() {
-        let a = Fixtures.run(id: 99, status: "completed", conclusion: "success")
-        let b = Fixtures.run(id: 99, status: "in_progress", conclusion: nil)
-        // Different status/conclusion => not equal, but the hash is id-only so they collide in a set.
-        XCTAssertNotEqual(a, b)
-        XCTAssertEqual(a.hashValue, b.hashValue)
-    }
-
     // row: models-sf-symbol
     func testSFSymbolMappingAllStates() {
         let completed: [(String?, String)] = [

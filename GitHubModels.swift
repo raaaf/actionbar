@@ -15,7 +15,7 @@ struct WorkflowRunsResponse: Codable {
 
 // MARK: - Workflow Run
 
-struct WorkflowRun: Codable, Identifiable, Hashable {
+struct WorkflowRun: Codable, Identifiable, Equatable {
     let id: Int
     let name: String?
     let headBranch: String?
@@ -58,10 +58,6 @@ struct WorkflowRun: Codable, Identifiable, Hashable {
         return parts.count >= 2 ? String(parts[1]) : ""
     }
 
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
-    }
-
     static func == (lhs: WorkflowRun, rhs: WorkflowRun) -> Bool {
         lhs.id == rhs.id && lhs.status == rhs.status && lhs.conclusion == rhs.conclusion
     }
@@ -70,15 +66,12 @@ struct WorkflowRun: Codable, Identifiable, Hashable {
 // MARK: - Run Repository (embedded in run response)
 
 struct RunRepository: Codable {
-    let id: Int
     let name: String
     let fullName: String
-    let htmlUrl: String
 
     enum CodingKeys: String, CodingKey {
-        case id, name
+        case name
         case fullName = "full_name"
-        case htmlUrl = "html_url"
     }
 }
 
@@ -87,18 +80,12 @@ struct RunRepository: Codable {
 struct Repository: Codable, Identifiable {
     let id: Int
     let fullName: String
-    let htmlUrl: String
-    let pushedAt: Date?
-    let hasActions: Bool?
     /// Note: GitHub counts open pull requests in this number as well.
     let openIssuesCount: Int?
 
     enum CodingKeys: String, CodingKey {
         case id
         case fullName = "full_name"
-        case htmlUrl = "html_url"
-        case pushedAt = "pushed_at"
-        case hasActions = "has_actions"
         case openIssuesCount = "open_issues_count"
     }
 }
