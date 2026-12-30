@@ -29,7 +29,6 @@ struct SettingsView: View {
 
     private var generalTab: some View {
         Form {
-            // Authentication section
             Section {
                 if viewModel.isAuthenticated {
                     HStack {
@@ -114,7 +113,6 @@ struct SettingsView: View {
                 Text("Authentication")
             }
 
-            // Polling section
             Section {
                 HStack {
                     Text("Polling interval")
@@ -149,7 +147,6 @@ struct SettingsView: View {
                 Text("Polling")
             }
 
-            // Notifications section
             Section {
                 Toggle("Notify on workflow completion", isOn: $viewModel.notificationsEnabled)
             } header: {

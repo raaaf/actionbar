@@ -3,7 +3,6 @@ import SwiftUI
 struct MenuBarView: View {
     @ObservedObject var viewModel: AppViewModel
 
-    /// Banner copy for repos that failed to fetch, pluralized.
     static func failedReposLabel(_ count: Int) -> String {
         "\(count) repo\(count == 1 ? "" : "s") could not be fetched"
     }
@@ -232,7 +231,6 @@ struct RepoHeaderView: View {
     let openIssueCount: Int
     @State private var isHovering = false
 
-    /// Badge copy for the open-issue count, pluralized.
     static func issueBadgeLabel(_ count: Int) -> String {
         "\(count) issue\(count == 1 ? "" : "s")"
     }

@@ -12,14 +12,12 @@ struct RunRowView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            // Status icon
             Image(systemName: run.sfSymbol)
                 .font(.callout)
                 .foregroundStyle(run.statusColor)
                 .frame(width: 20)
                 .accessibilityHidden(true)
 
-            // Run info
             VStack(alignment: .leading, spacing: 2) {
                 Text(run.resolvedName)
                     .font(.callout)
@@ -53,7 +51,6 @@ struct RunRowView: View {
             actionButtons
                 .opacity(isHovering || isRerunning ? 1 : 0.35)
 
-            // Time + status
             VStack(alignment: .trailing, spacing: 2) {
                 Text(run.statusLabel)
                     .font(.caption)
