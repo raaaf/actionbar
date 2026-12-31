@@ -28,6 +28,7 @@ open /Applications/ActionBar.app
 - [ ] Click the issue badge → the repo's issues page opens.
 - [ ] Click a run row's open button → the run opens on github.com.
 - [ ] When a run completes, a notification appears; clicking it opens the run URL.
+- [ ] The notification also shows a banner and plays its sound while ActionBar is the active app.
 
 ## 4. End-to-end auth/refresh/re-run (constituents covered by service-*, vm-refresh-*, keychain-roundtrip)
 - [ ] After authenticating, runs from your recent repos populate within one poll interval.

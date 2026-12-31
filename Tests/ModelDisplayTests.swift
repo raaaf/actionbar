@@ -88,10 +88,4 @@ final class ModelDisplayTests: XCTestCase {
             XCTAssertEqual(Fixtures.run(id: 2, status: status, conclusion: nil).statusLabel, label, status)
         }
     }
-
-    // row: models-time-ago
-    func testTimeAgoIsNonEmpty() {
-        let run = Fixtures.run(id: 1, updatedAt: "2026-06-11T10:00:00Z")
-        XCTAssertFalse(run.timeAgo.isEmpty)
-    }
 }

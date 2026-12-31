@@ -18,7 +18,6 @@ enum Fixtures {
         conclusion: String? = "success",
         repo: String? = "raaaf/app",
         updatedAt: String = "2026-06-11T10:00:00Z",
-        createdAt: String = "2026-06-11T09:00:00Z",
         name: String? = "CI",
         displayTitle: String? = nil,
         headBranch: String? = "main",
@@ -30,7 +29,7 @@ enum Fixtures {
         var dict: [String: Any] = [
             "id": id,
             "html_url": htmlUrl,
-            "created_at": createdAt,
+            "created_at": "2026-06-11T09:00:00Z",
             "updated_at": updatedAt,
             "run_number": runNumber,
             "run_attempt": runAttempt,

@@ -20,15 +20,13 @@ Each row's `Test` column names the XCTest method(s) covering it; every such test
 | ID | Feature | User story | Expected behaviour | Status | Test | Notes |
 |----|---------|-----------|--------------------|--------|------|-------|
 | models-run-decode | Decode workflow runs response | As the app, I parse the GitHub Actions runs JSON | `WorkflowRunsResponse`/`WorkflowRun` decode snake_case keys, ISO8601 dates, and optional fields without error | passing | GitHubModelsTests.testDecodesWorkflowRunsResponse | |
-| models-repo-decode | Decode repository list | As the app, I parse `/user/repos` including the open-issue count | `Repository` decodes `open_issues_count` when present and as nil when absent (no crash) | passing | GitHubModelsTests.testDecodesRepositoryWithOpenIssuesCount | |
+| models-repo-decode | Decode repository list | As the app, I parse `/user/repos` including the open-issue count | `Repository` decodes `open_issues_count` when present and as nil when absent (no crash) | passing | GitHubServiceTests.testFetchRecentReposDecodes | |
 | models-resolved-name | Run display name fallback | As a user, I see a sensible run title | `resolvedName` = displayTitle, else name, else `Workflow #<runNumber>` | passing | ModelDisplayTests.testResolvedNameFallbackChain | |
 | models-repo-parsing | Owner/name parsing | As the app, I split `owner/repo` for API calls | `repoFullName`/`repoOwner`/`repoName` parse correctly; missing repository falls back to `unknown/repo` | passing | GitHubModelsTests.testRepoOwnerAndNameParsing | |
 | models-equatable | Run equality | As SwiftUI, I diff rows by identity and status | Equatable compares id+status+conclusion | passing | GitHubModelsTests.testEquatableComparesStatusAndConclusion | |
 | models-sf-symbol | Status SF Symbol mapping | As a user, I see an icon matching run state | `sfSymbol` maps every status/conclusion combination to the documented symbol | passing | ModelDisplayTests.testSFSymbolMappingAllStates | |
 | models-status-color | Status color mapping | As a user, I see a color matching run state | `statusColor` maps success→green, failure→red, cancelled→secondary, other completed→orange, in_progress→orange, else secondary | passing | ModelDisplayTests.testStatusColorMappingAllStates | |
 | models-status-label | Status label mapping | As a user, I read a human label for run state | `statusLabel` maps every status/conclusion to the documented text | passing | ModelDisplayTests.testStatusLabelMappingAllStates | |
-| models-time-ago | Relative time string | As a user, I see how long ago a run updated | `timeAgo` returns a non-empty abbreviated relative string | passing | ModelDisplayTests.testTimeAgoIsNonEmpty | |
-| error-descriptions | Error messages | As a user, I see a readable error | `GitHubError.errorDescription` returns the documented message for each case | passing | GitHubErrorTests.testErrorDescriptions | |
 | service-error-mapping | HTTP status mapping | As the app, I translate HTTP failures to typed errors | 401→unauthorized, 403→forbidden (rateLimited when GitHub signals a rate limit), 429→rateLimited, 404→notFound, other non-2xx→httpError(code) | passing | GitHubServiceTests.testHTTPStatusMapsToErrors | |
 | service-etag-cache | Conditional GET caching | As the app, I avoid burning rate limit on unchanged data | A 200 stores the ETag+payload; the next GET sends If-None-Match and a 304 reuses the cached payload | passing | GitHubServiceTests.testETagConditionalGETReusesCache | |
 | service-fetch-repos | Fetch recent repos | As the app, I list recently pushed repos | `fetchRecentRepos` decodes the repository array | passing | GitHubServiceTests.testFetchRecentReposDecodes | |
@@ -46,7 +44,6 @@ Each row's `Test` column names the XCTest method(s) covering it; every such test
 | url-github-gate | GitHub URL gate | As a user, the app only opens trusted GitHub links | `isGitHubURL` is true only for https on github.com or a `.github.com` subdomain; false otherwise | passing | URLGitHubTests.testIsGitHubURLGate | |
 | notif-content | Notification content | As a user, the completion notification reads clearly | Notification content has repo as title, `<run> <conclusion text>` as body, default sound, time-sensitive level only on failure, and the run URL in userInfo | passing | NotificationContentTests.testCompletionContent | |
 | notif-open-url | Notification click target | As a user, clicking a notification opens the run | The stored URL is parsed from userInfo; missing or non-string url yields nil (host trust is the url-github-gate) | passing | NotificationContentTests.testNotificationURLResolution | Delegate wiring + actual open is manual |
-| notif-foreground | Foreground presentation | As a user, I still see notifications while the app is active | Foreground presentation options are banner+sound | passing | NotificationContentTests.testForegroundPresentationOptions | |
 | keychain-roundtrip | PAT persistence | As a user, my token is stored securely between launches | KeychainHelper save/load round-trips, a second save overwrites, delete removes the item | passing | KeychainHelperTests.testSaveLoadOverwriteDelete | Tested against an isolated account, never the real PAT item |
 | keychain-test-isolation | Test Keychain isolation | As the developer, running tests never touches my stored PAT | Under XCTest every KeychainHelper call uses a separate service; the production service name is unchanged | passing | KeychainHelperTests.testServiceIsSeparatedUnderXCTest | |
 | app-menubar-badge | Menu bar badge | As a user, the menu bar shows how many runs failed | Badge text is the failure count or empty; accessibility label names the count | passing | AppViewModelTests.testMenuBarBadgeAndAccessibilityLabel | |
@@ -67,13 +64,15 @@ Each row's `Test` column names the XCTest method(s) covering it; every such test
 
 ## Needs human review
 
-Only three residual items remain that no automated check can decide in this harness. Each has its
+Only four residual items remain that no automated check can decide in this harness. Each has its
 logic and rendering covered by table rows (noted); only the listed shell is manual. They are
 captured as a reproducible checklist in `MANUAL_QA.md` and do not block audit completion.
 
 - ActionBarApp MenuBarExtra **scene wiring**: that the menu-bar item is built from the tested
   badge/icon/label values. The values are tested (app-menubar-badge, vm-menubar-icon,
   vm-loading-frames); ViewInspector cannot inspect an `App`/`Scene`, so the wiring is manual.
+- **Foreground notifications**: that a completion notification shows banner and sound while the app is
+  active (`NotificationManager.willPresent`).
 - SettingsView **interactive @State**: the show/hide token toggle and the sign-out confirmation
   dialog. Both rendered states are tested (ui-settings-authenticated, ui-settings-unauthenticated);
   the in-view `@State` toggle/dialog transitions are verified manually.

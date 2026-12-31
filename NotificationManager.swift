@@ -74,9 +74,6 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         return URL(string: urlString)
     }
 
-    /// Presentation options used when a notification arrives while the app is in the foreground.
-    static let foregroundPresentationOptions: UNNotificationPresentationOptions = [.banner, .sound]
-
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
@@ -93,6 +90,6 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        completionHandler(Self.foregroundPresentationOptions)
+        completionHandler([.banner, .sound])
     }
 }

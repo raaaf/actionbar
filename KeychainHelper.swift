@@ -20,12 +20,7 @@ enum KeychainHelper {
         let data = Data(token.utf8)
 
         // Delete existing item first
-        let deleteQuery: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-        SecItemDelete(deleteQuery as CFDictionary)
+        delete(account: account)
 
         let addQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,

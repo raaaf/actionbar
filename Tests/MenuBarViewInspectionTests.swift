@@ -99,6 +99,5 @@ final class MenuBarViewInspectionTests: XCTestCase {
 
         XCTAssertEqual(runningButtons, 2, "open action only (visible + accessibility)")
         XCTAssertEqual(completedButtons, 4, "re-run + open (visible + accessibility)")
-        XCTAssertEqual(completedButtons - runningButtons, 2, "re-run appears only when completed")
     }
 }
