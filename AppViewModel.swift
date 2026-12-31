@@ -204,7 +204,6 @@ final class AppViewModel: ObservableObject {
 
         let owner = run.repoOwner
         let repo = run.repoName
-        guard !owner.isEmpty, !repo.isEmpty else { return }
 
         isRerunning.insert(run.id)
         do {

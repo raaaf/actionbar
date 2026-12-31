@@ -84,6 +84,7 @@ final class GitHubServiceTests: XCTestCase {
     }
 
     // row: service-fetch-repos
+    // row: models-repo-decode
     func testFetchRecentReposDecodes() async throws {
         let body = Data("""
         [

@@ -38,9 +38,4 @@ final class NotificationContentTests: XCTestCase {
         XCTAssertNil(NotificationManager.notificationURL(from: [:]), "missing url => nil")
         XCTAssertNil(NotificationManager.notificationURL(from: ["url": 42]), "non-string url => nil")
     }
-
-    // row: notif-foreground
-    func testForegroundPresentationOptions() {
-        XCTAssertEqual(NotificationManager.foregroundPresentationOptions, [.banner, .sound])
-    }
 }

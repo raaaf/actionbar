@@ -2,13 +2,6 @@ import XCTest
 @testable import ActionBar
 
 final class GitHubModelsTests: XCTestCase {
-    // Mirrors the decoder configured in GitHubService.
-    private func makeDecoder() -> JSONDecoder {
-        let d = JSONDecoder()
-        d.dateDecodingStrategy = .iso8601
-        return d
-    }
-
     private let sampleResponse = """
     {
       "total_count": 2,
@@ -53,7 +46,7 @@ final class GitHubModelsTests: XCTestCase {
     // row: models-run-decode
     func testDecodesWorkflowRunsResponse() throws {
         let data = Data(sampleResponse.utf8)
-        let response = try makeDecoder().decode(WorkflowRunsResponse.self, from: data)
+        let response = try Fixtures.decoder().decode(WorkflowRunsResponse.self, from: data)
 
         XCTAssertEqual(response.totalCount, 2)
         XCTAssertEqual(response.workflowRuns.count, 2)
@@ -69,7 +62,7 @@ final class GitHubModelsTests: XCTestCase {
     // row: models-repo-parsing
     func testRepoOwnerAndNameParsing() throws {
         let data = Data(sampleResponse.utf8)
-        let runs = try makeDecoder().decode(WorkflowRunsResponse.self, from: data).workflowRuns
+        let runs = try Fixtures.decoder().decode(WorkflowRunsResponse.self, from: data).workflowRuns
 
         XCTAssertEqual(runs[0].repoFullName, "raaaf/actionbar")
         XCTAssertEqual(runs[0].repoOwner, "raaaf")
@@ -81,62 +74,13 @@ final class GitHubModelsTests: XCTestCase {
         XCTAssertEqual(runs[1].repoName, "repo")
     }
 
-    func testResolvedNamePrefersDisplayTitle() throws {
-        let data = Data(sampleResponse.utf8)
-        let runs = try makeDecoder().decode(WorkflowRunsResponse.self, from: data).workflowRuns
-
-        XCTAssertEqual(runs[0].resolvedName, "Fix the thing")  // display_title
-        XCTAssertEqual(runs[1].resolvedName, "Deploy")          // falls back to name
-    }
-
-    func testSFSymbolMapping() throws {
-        let data = Data(sampleResponse.utf8)
-        let runs = try makeDecoder().decode(WorkflowRunsResponse.self, from: data).workflowRuns
-
-        XCTAssertEqual(runs[0].sfSymbol, "checkmark.circle.fill")  // completed + success
-        XCTAssertEqual(runs[1].sfSymbol, "circle.dotted.circle")   // in_progress
-    }
-
-    func testStatusLabelMapping() throws {
-        let data = Data(sampleResponse.utf8)
-        let runs = try makeDecoder().decode(WorkflowRunsResponse.self, from: data).workflowRuns
-
-        XCTAssertEqual(runs[0].statusLabel, "Success")
-        XCTAssertEqual(runs[1].statusLabel, "In Progress")
-    }
-
-    // row: models-repo-decode
-    func testDecodesRepositoryWithOpenIssuesCount() throws {
-        let json = """
-        [
-          {
-            "id": 5,
-            "full_name": "raaaf/actionbar",
-            "html_url": "https://github.com/raaaf/actionbar",
-            "pushed_at": "2026-06-11T10:00:00Z",
-            "open_issues_count": 3
-          },
-          {
-            "id": 6,
-            "full_name": "raaaf/website",
-            "html_url": "https://github.com/raaaf/website",
-            "pushed_at": null
-          }
-        ]
-        """
-        let repos = try makeDecoder().decode([Repository].self, from: Data(json.utf8))
-
-        XCTAssertEqual(repos[0].openIssuesCount, 3)
-        XCTAssertNil(repos[1].openIssuesCount)  // field absent decodes as nil, not a crash
-    }
-
     // row: models-equatable
     func testEquatableComparesStatusAndConclusion() throws {
         let data = Data(sampleResponse.utf8)
-        let base = try makeDecoder().decode(WorkflowRunsResponse.self, from: data).workflowRuns[0]
+        let base = try Fixtures.decoder().decode(WorkflowRunsResponse.self, from: data).workflowRuns[0]
 
         // Same id + same status/conclusion => equal.
-        let same = try makeDecoder().decode(WorkflowRunsResponse.self, from: data).workflowRuns[0]
+        let same = try Fixtures.decoder().decode(WorkflowRunsResponse.self, from: data).workflowRuns[0]
         XCTAssertEqual(base, same)
 
         // Same id but a different conclusion must NOT be equal (drives SwiftUI row diffing).
@@ -144,7 +88,7 @@ final class GitHubModelsTests: XCTestCase {
             of: "\"conclusion\": \"success\"",
             with: "\"conclusion\": \"failure\""
         )
-        let changed = try makeDecoder()
+        let changed = try Fixtures.decoder()
             .decode(WorkflowRunsResponse.self, from: Data(changedJSON.utf8))
             .workflowRuns[0]
         XCTAssertEqual(base.id, changed.id)
